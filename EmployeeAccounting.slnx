@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/EmployeeAccounting.Application/EmployeeAccounting.Application.csproj" />
+    <Project Path="src/EmployeeAccounting.Domain/EmployeeAccounting.Domain.csproj" />
+    <Project Path="src/EmployeeAccounting.Infrastructure/EmployeeAccounting.Infrastructure.csproj" />
+    <Project Path="src/EmployeeAccounting.WinForms/EmployeeAccounting.WinForms.csproj" />
+  </Folder>
+</Solution>
