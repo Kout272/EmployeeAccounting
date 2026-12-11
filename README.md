@@ -25,8 +25,8 @@ EmployeeAccounting/
 - **Этап I (Desktop + PostgreSQL):**
   - [x] Каркас решения и сущности `Domain`
   - [x] DTO, интерфейсы и валидация в `Application`
-  - [ ] Схема БД PostgreSQL и начальная загрузка справочников из CSV
-  - [ ] Репозитории (`Npgsql`) и сервисный слой
+  - [x] Схема БД PostgreSQL и начальная загрузка справочников из CSV
+  - [x] Репозитории (`Npgsql`) и сервисный слой
   - [ ] Полный UI форм списка и карточки сотрудника (поиск, фото, валидация)
   - [ ] Развёртывание PostgreSQL на Ubuntu LTS (VMware)
 - **Этап II (Web API + Docker + DOCX):**
