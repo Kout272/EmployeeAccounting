@@ -6,6 +6,10 @@ namespace EmployeeAccounting.Application.Validation;
 public sealed partial class EmployeeValidator : IEmployeeValidator
 {
     public const int MaxPhotoSizeBytes = 10 * 1024 * 1024; // 10 МБ
+    public const int MaxNameLength = 100;
+    public const int MaxPhoneLength = 30;
+    public const int MaxEmailLength = 150;
+    public const int MaxAddressLength = 300;
 
     private static readonly DateTime MinBirthDate = new(1900, 1, 1);
 
@@ -25,15 +29,27 @@ public sealed partial class EmployeeValidator : IEmployeeValidator
         {
             result.AddError(nameof(employee.LastName), "Необходимо указать фамилию.");
         }
+        else if (employee.LastName.Trim().Length > MaxNameLength)
+        {
+            result.AddError(nameof(employee.LastName), $"Фамилия не должна превышать {MaxNameLength} символов.");
+        }
 
         if (string.IsNullOrWhiteSpace(employee.FirstName))
         {
             result.AddError(nameof(employee.FirstName), "Необходимо указать имя.");
         }
+        else if (employee.FirstName.Trim().Length > MaxNameLength)
+        {
+            result.AddError(nameof(employee.FirstName), $"Имя не должно превышать {MaxNameLength} символов.");
+        }
 
         if (string.IsNullOrWhiteSpace(employee.Patronymic))
         {
             result.AddError(nameof(employee.Patronymic), "Необходимо указать отчество.");
+        }
+        else if (employee.Patronymic.Trim().Length > MaxNameLength)
+        {
+            result.AddError(nameof(employee.Patronymic), $"Отчество не должно превышать {MaxNameLength} символов.");
         }
 
         if (employee.BirthDate < MinBirthDate || employee.BirthDate.Date > DateTime.Today)
@@ -52,7 +68,7 @@ public sealed partial class EmployeeValidator : IEmployeeValidator
         {
             string phone = employee.Phone.Trim();
             int digitsCount = phone.Count(char.IsDigit);
-            if (!PhoneRegex().IsMatch(phone) || digitsCount is < 10 or > 15)
+            if (phone.Length > MaxPhoneLength || !PhoneRegex().IsMatch(phone) || digitsCount is < 10 or > 15)
             {
                 result.AddError(
                     nameof(employee.Phone),
@@ -63,12 +79,17 @@ public sealed partial class EmployeeValidator : IEmployeeValidator
         if (!string.IsNullOrWhiteSpace(employee.Email))
         {
             string email = employee.Email.Trim();
-            if (!EmailRegex().IsMatch(email))
+            if (email.Length > MaxEmailLength || !EmailRegex().IsMatch(email))
             {
                 result.AddError(
                     nameof(employee.Email),
                     "Некорректный формат адреса электронной почты (например: user@example.com).");
             }
+        }
+
+        if (!string.IsNullOrWhiteSpace(employee.Address) && employee.Address.Trim().Length > MaxAddressLength)
+        {
+            result.AddError(nameof(employee.Address), $"Адрес не должен превышать {MaxAddressLength} символов.");
         }
 
         if (employee.Salary < 0)

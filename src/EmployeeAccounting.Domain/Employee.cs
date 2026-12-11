@@ -50,4 +50,6 @@ public class Employee
         BirthDate = birthDate;
         LocalityId = localityId;
     }
+
+    public string GetFullName() => $"{LastName} {FirstName} {Patronymic}".Trim();
 }
