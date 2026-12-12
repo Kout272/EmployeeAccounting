@@ -96,6 +96,7 @@ public class DatabaseInitializer : IDatabaseInitializer
 
             CREATE INDEX IF NOT EXISTS idx_employees_department_id ON employees(department_id);
             CREATE INDEX IF NOT EXISTS idx_employees_birth_date ON employees(birth_date);
+            CREATE INDEX IF NOT EXISTS idx_employees_last_name ON employees(last_name);
         ";
 
         using var command = new NpgsqlCommand(schemaSql, connection);

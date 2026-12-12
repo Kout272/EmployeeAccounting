@@ -1,6 +1,10 @@
 using EmployeeAccounting.Application.Interfaces;
+using EmployeeAccounting.Application.Services;
+using EmployeeAccounting.Application.Validation;
 using EmployeeAccounting.Infrastructure.Persistence;
+using EmployeeAccounting.Infrastructure.Repositories;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace EmployeeAccounting.WinForms;
 
@@ -11,6 +15,7 @@ static class Program
     {
         ApplicationConfiguration.Initialize();
 
+        // Загружаем строку подключения из локального файла appsettings.json
         var configuration = new ConfigurationBuilder()
             .SetBasePath(AppContext.BaseDirectory)
             .AddJsonFile("appsettings.json", optional: true, reloadOnChange: false)
@@ -29,12 +34,13 @@ static class Program
         }
 
         var seedDirectory = configuration["SeedData:Directory"] ?? "Data";
-        var dbOptions = new DatabaseOptions(connectionString, seedDirectory);
-        var connectionFactory = new NpgsqlConnectionFactory(dbOptions);
-        var databaseInitializer = new DatabaseInitializer(dbOptions, connectionFactory);
 
+        using var serviceProvider = BuildServiceProvider(connectionString, seedDirectory);
+
+        // Перед открытием окна проверяем подключение и инициализируем БД и справочники
         try
         {
+            var databaseInitializer = serviceProvider.GetRequiredService<IDatabaseInitializer>();
             databaseInitializer.InitializeAsync().GetAwaiter().GetResult();
         }
         catch (Exception ex)
@@ -48,6 +54,26 @@ static class Program
             return;
         }
 
-        System.Windows.Forms.Application.Run(new EmployeeListForm());
+        var mainForm = serviceProvider.GetRequiredService<EmployeeListForm>();
+        System.Windows.Forms.Application.Run(mainForm);
+    }
+
+    // Регистрируем зависимости в DI-контейнере
+    private static ServiceProvider BuildServiceProvider(string connectionString, string seedDirectory)
+    {
+        var services = new ServiceCollection();
+
+        services.AddSingleton(new DatabaseOptions(connectionString, seedDirectory));
+        services.AddSingleton<INpgsqlConnectionFactory, NpgsqlConnectionFactory>();
+        services.AddTransient<IDatabaseInitializer, DatabaseInitializer>();
+        services.AddTransient<ILookupRepository, LookupRepository>();
+        services.AddTransient<IEmployeeRepository, EmployeeRepository>();
+
+        services.AddSingleton<IEmployeeValidator, EmployeeValidator>();
+        services.AddTransient<IEmployeeService, EmployeeService>();
+
+        services.AddTransient<EmployeeListForm>();
+
+        return services.BuildServiceProvider();
     }
 }
