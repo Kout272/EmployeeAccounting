@@ -1,6 +1,10 @@
 using EmployeeAccounting.Application.Interfaces;
+using EmployeeAccounting.Application.Services;
+using EmployeeAccounting.Application.Validation;
 using EmployeeAccounting.Infrastructure.Persistence;
+using EmployeeAccounting.Infrastructure.Repositories;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace EmployeeAccounting.WinForms;
 
@@ -32,12 +36,12 @@ static class Program
         }
 
         string seedDirectory = configuration["SeedData:Directory"] ?? "Data";
-        DatabaseOptions dbOptions = new(connectionString, seedDirectory);
-        INpgsqlConnectionFactory connectionFactory = new NpgsqlConnectionFactory(dbOptions);
-        IDatabaseInitializer databaseInitializer = new DatabaseInitializer(dbOptions, connectionFactory);
+
+        using ServiceProvider serviceProvider = BuildServiceProvider(connectionString, seedDirectory);
 
         try
         {
+            IDatabaseInitializer databaseInitializer = serviceProvider.GetRequiredService<IDatabaseInitializer>();
             databaseInitializer.InitializeAsync().GetAwaiter().GetResult();
         }
         catch (Exception ex)
@@ -51,6 +55,28 @@ static class Program
             return;
         }
 
-        System.Windows.Forms.Application.Run(new EmployeeListForm());
+        EmployeeListForm mainForm = serviceProvider.GetRequiredService<EmployeeListForm>();
+        System.Windows.Forms.Application.Run(mainForm);
+    }
+
+    private static ServiceProvider BuildServiceProvider(string connectionString, string seedDirectory)
+    {
+        ServiceCollection services = new();
+
+        // Инфраструктура и доступ к данным (PostgreSQL / Npgsql)
+        services.AddSingleton(new DatabaseOptions(connectionString, seedDirectory));
+        services.AddSingleton<INpgsqlConnectionFactory, NpgsqlConnectionFactory>();
+        services.AddTransient<IDatabaseInitializer, DatabaseInitializer>();
+        services.AddTransient<ILookupRepository, LookupRepository>();
+        services.AddTransient<IEmployeeRepository, EmployeeRepository>();
+
+        // Бизнес-логика и валидация (Application)
+        services.AddSingleton<IEmployeeValidator, EmployeeValidator>();
+        services.AddTransient<IEmployeeService, EmployeeService>();
+
+        // Формы (WinForms)
+        services.AddTransient<EmployeeListForm>();
+
+        return services.BuildServiceProvider();
     }
 }
