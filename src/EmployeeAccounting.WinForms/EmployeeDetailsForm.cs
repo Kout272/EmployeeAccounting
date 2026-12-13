@@ -22,5 +22,6 @@ public partial class EmployeeDetailsForm : Form
         _employeeId = employeeId;
 
         InitializeComponent();
+        Text = _employeeId.HasValue ? "Карточка работника" : "Новый работник";
     }
 }

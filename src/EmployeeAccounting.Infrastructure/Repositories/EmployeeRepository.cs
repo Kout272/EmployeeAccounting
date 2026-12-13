@@ -51,8 +51,9 @@ public class EmployeeRepository : IEmployeeRepository
         if (!string.IsNullOrWhiteSpace(filter.FullName))
         {
             // Убираем лишние пробелы, чтобы поиск по ФИО работал стабильнее
+            var normalizedFullName = string.Join(" ", filter.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries));
             sql.AppendLine(" AND (e.last_name || ' ' || e.first_name || ' ' || e.patronymic) ILIKE @fullName");
-            command.Parameters.AddWithValue("@fullName", $"%{filter.FullName.Trim()}%");
+            command.Parameters.AddWithValue("@fullName", $"%{normalizedFullName}%");
         }
 
         if (filter.DepartmentId.HasValue && filter.DepartmentId.Value > 0)
