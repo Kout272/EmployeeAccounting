@@ -115,10 +115,30 @@ public class DatabaseInitializer : IDatabaseInitializer
         await SeedTableAsync(connection, transaction, "departments", Path.Combine(seedRoot, "departments.csv"));
         await SeedTableAsync(connection, transaction, "positions", Path.Combine(seedRoot, "positions.csv"));
         await SeedTableAsync(connection, transaction, "localities", Path.Combine(seedRoot, "localities.csv"));
+        await NormalizeDuplicateLocalitiesAsync(connection, transaction);
 
         await transaction.CommitAsync();
     }
 
+    private static async Task NormalizeDuplicateLocalitiesAsync(NpgsqlConnection connection, NpgsqlTransaction transaction)
+    {
+        // Переносим ссылки со старых названий без "г. " и чистим дубли
+        var sql = @"
+            UPDATE employees e
+            SET locality_id = prefixed.id
+            FROM localities plain
+            INNER JOIN localities prefixed ON prefixed.name = 'г. ' || plain.name
+            WHERE e.locality_id = plain.id;
+
+            DELETE FROM localities plain
+            USING localities prefixed
+            WHERE prefixed.name = 'г. ' || plain.name
+              AND NOT EXISTS (SELECT 1 FROM employees e WHERE e.locality_id = plain.id);
+        ";
+
+        using var command = new NpgsqlCommand(sql, connection, transaction);
+        await command.ExecuteNonQueryAsync();
+    }
 
     // Идемпотентная загрузка одного справочника из CSV-файла
     private static async Task SeedTableAsync(
